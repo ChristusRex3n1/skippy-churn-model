@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Executive Churn Studio</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <div>
+        <p class="eyebrow">World 50 — Executive Memberships</p>
+        <h1>Churn Studio</h1>
+        <p class="lede">
+          Upload your member data, choose the signals, and benchmark churn risk with an interpretable
+          logistic regression — crisp, transparent, and board-ready.
+        </p>
+      </div>
+      <div class="status-card" id="statusCard">
+        <p class="label">Session</p>
+        <p class="value" id="sessionId">Waiting for data…</p>
+        <p class="label">Rows</p>
+        <p class="value" id="rowCount">—</p>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="panel explainer">
+        <div class="panel-header">
+          <h2>What this model does</h2>
+          <p>Plain-English view for non-technical leaders.</p>
+        </div>
+        <div class="guide-grid">
+          <div class="guide-card">
+            <h3>How logistic regression works</h3>
+            <p>Each field gets a weight (coefficient) that pushes churn odds up or down.</p>
+            <p>Positive weight: increases churn risk; negative: reduces churn risk.</p>
+            <p>The model combines all weights into a churn probability per member.</p>
+          </div>
+          <div class="guide-card">
+            <h3>Reading the stats</h3>
+            <p><strong>Coefficient</strong>: size and direction of impact.</p>
+            <p><strong>p-value</strong>: confidence the impact is real (&lt;0.05 is usually “statistically significant”).</p>
+            <p><strong>R</strong>: strength of linear relationship (closer to ±1 is stronger).</p>
+          </div>
+          <div class="guide-card">
+            <h3>Why it matters</h3>
+            <p>Shows the levers (engagement, service touch, fit) that drive renewals.</p>
+            <p>Prioritizes interventions: raise engagement where weights are negative, mitigate risks where weights are positive.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>1. Upload a dataset</h2>
+          <p>CSV only. We keep it in memory for this session.</p>
+        </div>
+        <form id="uploadForm" class="stack">
+          <label class="upload">
+            <input type="file" name="file" accept=".csv" required />
+            <span>Choose CSV</span>
+          </label>
+          <button type="submit" class="primary">Ingest data</button>
+          <p class="hint" id="uploadHint">Tip: include a binary churn column.</p>
+        </form>
+        <button type="button" class="ghost" id="loadDemo">
+          Use World 50 demo data (engagement-focused)
+        </button>
+        <div class="preview">
+          <div class="preview-header">
+            <h3>Preview (first 5 rows) — hover values in demo to see definitions</h3>
+            <button id="refreshColumns" type="button">Refresh columns</button>
+          </div>
+          <div class="table-wrap">
+            <div id="previewTable" class="table-placeholder">No data yet.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>2. Select signals</h2>
+          <p>Pick the target (what you want to predict) and features (signals the model learns from).</p>
+        </div>
+        <div class="column-cards" id="columnTable">Upload a dataset first.</div>
+        <p class="hint" id="selectionHint">Select one target and at least one feature.</p>
+        <form id="trainForm" class="stack">
+          <div class="field-row">
+            <label>Test split
+              <input type="number" name="test_size" min="0.1" max="0.4" step="0.05" value="0.2" />
+            </label>
+            <label>Max iterations
+              <input type="number" name="max_iter" min="100" max="1000" step="50" value="300" />
+            </label>
+            <label>Class weight
+              <select name="class_weight">
+                <option value="balanced" selected>Balanced</option>
+                <option value="">None</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit" class="primary">Train logistic regression</button>
+          <p class="hint">We handle missing values and one-hot encode categories for you.</p>
+        </form>
+      </section>
+
+      <section class="panel results">
+        <div class="panel-header">
+          <h2>3. Results</h2>
+          <p>Metrics plus per-field impact, significance, and plain-English takeaways.</p>
+        </div>
+        <div id="metrics" class="metrics-grid">
+          <div class="metric">
+            <p class="label">Accuracy</p>
+            <p class="value" id="metricAccuracy">—</p>
+          </div>
+          <div class="metric">
+            <p class="label">Precision</p>
+            <p class="value" id="metricPrecision">—</p>
+          </div>
+          <div class="metric">
+            <p class="label">Recall</p>
+            <p class="value" id="metricRecall">—</p>
+          </div>
+          <div class="metric">
+            <p class="label">F1</p>
+            <p class="value" id="metricF1">—</p>
+          </div>
+          <div class="metric">
+            <p class="label">ROC AUC</p>
+            <p class="value" id="metricAUC">—</p>
+          </div>
+        </div>
+        <div class="result-note" id="resultNote">Train a model to see a narrative summary.</div>
+        <div>
+          <h3>Top drivers (coefficients, p-values, R)</h3>
+          <div class="table-wrap">
+            <div id="featureTable" class="table-placeholder">Train a model to see drivers.</div>
+          </div>
+        </div>
+        <div>
+          <h3>Churn likelihood summary</h3>
+          <p class="hint">
+            How this is derived: the logistic regression learns weights for each feature, combines them
+            into a single score, and applies a sigmoid curve to convert that score into a churn
+            probability. The rows below show the highest predicted churn probabilities and whether
+            those members actually churned.
+          </p>
+          <div class="table-wrap">
+            <div id="probabilityTable" class="table-placeholder">Train a model to see predicted vs actual.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel guide">
+        <div class="panel-header">
+          <h2>How to read the outputs</h2>
+          <p>Grounded in logistic regression diagnostics.</p>
+        </div>
+        <div class="guide-grid">
+          <div class="guide-card">
+            <h3>Model quality</h3>
+            <p><strong>Accuracy</strong>: share of correct predictions.</p>
+            <p><strong>Precision</strong>: of the predicted churners, how many actually churned.</p>
+            <p><strong>Recall</strong>: of the churners, how many we caught (sensitivity).</p>
+            <p><strong>F1</strong>: harmonic mean of precision/recall; balanced view.</p>
+            <p><strong>ROC AUC</strong>: probability the model ranks a random churner above a non-churner.</p>
+          </div>
+          <div class="guide-card">
+            <h3>Feature impact</h3>
+            <p><strong>Coefficient</strong>: log-odds impact; larger magnitude = stronger effect.</p>
+            <p><strong>P-value</strong>: probability of seeing this effect by chance. <em>&lt; 0.05 is typically “statistically significant.”</em></p>
+            <p><strong>R (correlation)</strong>: direction/strength of linear relationship; closer to ±1 means tighter link.</p>
+            <p><strong>Interpretation</strong>: plain-English takeaway for execs.</p>
+          </div>
+          <div class="guide-card">
+            <h3>World 50 demo</h3>
+            <p>Loads a mock engagement-rich dataset (event attendance, ratings, CSM touchpoints).</p>
+            <p>Shows example coefficients, p-values, and correlations so stakeholders see what “good” looks like.</p>
+            <p>Run your own data to replace the mock outputs.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
